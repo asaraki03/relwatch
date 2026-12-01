@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = Field(
         default=SecretStr("dev-only-secret-change-me-in-production"), min_length=32
     )
+    # Журнали: рівень (DEBUG, INFO, WARNING...) і формат (JSON для сервера, текст для читання).
+    log_level: str = "INFO"
+    log_json: bool = True
 
     @field_validator("database_url")
     @classmethod
