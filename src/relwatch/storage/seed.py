@@ -14,9 +14,8 @@ from relwatch.storage.repositories import (
     UserRepository,
 )
 
-# Власник демо-репозиторіїв: таких репозиторіїв на GitHub немає, збір їх пропускає.
 SEED_OWNER = "relwatch-demo"
-DEMO_PASSWORD = "demo-password"  # лише для локальної демонстрації, не для продакшну
+DEMO_PASSWORD = "demo-password"
 SEED_REPO_NAMES = (
     "http-kit",
     "orm-lite",
@@ -63,12 +62,13 @@ def demo_releases(repo_id: int, repo_index: int, count: int) -> list[Release]:
 
 
 def seed_demo_data(
-    session: Session, hash_password: Callable[[str], str], *, releases_per_repo: int = 25
+    session: Session,
+    hash_password: Callable[[str], str],
+    *,
+    releases_per_repo: int = 25,
+    password: str = DEMO_PASSWORD,
 ) -> SeedReport:
-    """Наповнює базу демо-даними. Транзакцією керує той, хто викликає (commit).
-
-    Функцію хешування передають ззовні, щоб шар зберігання не залежав від сервісів.
-    """
+    """Наповнює базу демо-даними. Транзакцією керує той, хто викликає (commit)."""
     report = SeedReport()
     users_repo = UserRepository(session)
     repos_repo = RepoRepository(session)
@@ -82,7 +82,7 @@ def seed_demo_data(
         email = "admin@relwatch.local" if i == 0 else f"user{i}@relwatch.local"
         user = users_repo.get_by_email(email)
         if user is None:
-            password_hash = password_hash or hash_password(DEMO_PASSWORD)
+            password_hash = password_hash or hash_password(password)
             role = Role.ADMIN if i == 0 else Role.USER
             user = users_repo.add(User(email=email, password_hash=password_hash, role=role))
             report.users += 1
@@ -104,7 +104,6 @@ def seed_demo_data(
         for repo in followed:
             assert repo.id is not None
             report.subscriptions += subs_repo.add(Subscription(user_id=user.id, repo_id=repo.id))
-        # Кілька найновіших релізів першого підписаного репозиторію вже переглянуто.
         first = followed[0]
         newest = releases_repo.list_page(ReleaseFilter(repo_id=first.id), limit=5)
         for release in newest:
