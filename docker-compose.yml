@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     environment:
       POSTGRES_USER: relwatch
       POSTGRES_PASSWORD: relwatch
@@ -22,6 +22,7 @@ services:
       db:
         condition: service_healthy
     environment:
+      # Усередині мережі compose база доступна за іменем сервісу db і портом 5432.
       DATABASE_URL: postgresql+psycopg://relwatch:relwatch@db:5432/relwatch
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-in-production}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
