@@ -58,3 +58,14 @@ testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "-ra"
+
+[tool.coverage.run]
+source = ["relwatch"]
+branch = true
+omit = ["*/migrations/*"]
+
+[tool.coverage.report]
+# Вимога методички: покриття тестами не менше 70 %.
+fail_under = 70
+show_missing = true
+skip_covered = true
