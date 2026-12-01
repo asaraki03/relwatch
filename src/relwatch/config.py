@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file="../../.env", extra="ignore")
 
-    database_url: str = "postgresql+psycopg://relwatch:relwatch@localhost:5432/relwatch"
+    database_url: str = "postgresql+psycopg://relwatch:relwatch@localhost:5433/relwatch"
     github_token: SecretStr | None = None
     jwt_secret: SecretStr = SecretStr("change-me")
 
