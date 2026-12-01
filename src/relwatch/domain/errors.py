@@ -19,3 +19,11 @@ class ConflictError(DomainError):
 
 class NotSubscribedError(DomainError):
     """Користувач не підписаний на репозиторій."""
+
+
+class AuthenticationError(DomainError):
+    """Немає токена, він недійсний або пароль невірний."""
+
+
+class PermissionDeniedError(DomainError):
+    """Користувач автентифікований, але не має права на дію."""
