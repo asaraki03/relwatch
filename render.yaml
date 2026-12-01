@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: relwatch
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      # Адреса бази Neon; вводиться вручну в Render, у git не потрапляє.
+      - key: DATABASE_URL
+        sync: false
+      # Render сам згенерує випадковий секрет для підпису JWT.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GITHUB_TOKEN
+        sync: false
