@@ -14,12 +14,12 @@ from relwatch.domain.errors import (
     ValidationError,
 )
 from relwatch.errors import RelwatchError
+from relwatch.logging_setup import request_id_var
 
 logger = logging.getLogger(__name__)
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 
-# Підкласи раніше за батьківські: перевіряються зверху вниз.
 ERROR_MAP: list[tuple[type[RelwatchError], int, str, str]] = [
     (AuthenticationError, 401, "unauthorized", "Authentication required"),
     (PermissionDeniedError, 403, "forbidden", "Not enough permissions"),
@@ -55,7 +55,7 @@ async def _relwatch_error(request: Request, exc: Exception) -> JSONResponse:
             if status == 401:
                 response.headers["WWW-Authenticate"] = "Bearer"
             return response
-    return await _unhandled_error(request, exc)
+    return await unhandled_error(request, exc)
 
 
 async def _request_validation_error(request: Request, exc: Exception) -> JSONResponse:
@@ -84,13 +84,20 @@ async def _http_error(request: Request, exc: Exception) -> JSONResponse:
     return response
 
 
-async def _unhandled_error(request: Request, exc: Exception) -> JSONResponse:
+async def unhandled_error(request: Request, exc: Exception) -> JSONResponse:
+    # Подробиці лише в журнал; клієнт бачить загальне повідомлення без стека.
     logger.exception("unhandled error", extra={"path": request.url.path})
-    return problem(500, "internal-error", "Internal server error", instance=request.url.path)
+    return problem(
+        500,
+        "internal-error",
+        "Internal server error",
+        instance=request.url.path,
+        request_id=request_id_var.get(),
+    )
 
 
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(RelwatchError, _relwatch_error)
     app.add_exception_handler(RequestValidationError, _request_validation_error)
     app.add_exception_handler(StarletteHTTPException, _http_error)
-    app.add_exception_handler(Exception, _unhandled_error)
+    app.add_exception_handler(Exception, unhandled_error)
