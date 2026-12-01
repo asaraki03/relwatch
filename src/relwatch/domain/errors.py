@@ -1,6 +1,4 @@
-"""Винятки доменного шару."""
-
-from relwatch.domain.errors import RelwatchError
+from relwatch.errors import RelwatchError
 
 
 class DomainError(RelwatchError):
