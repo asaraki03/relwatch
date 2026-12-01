@@ -6,9 +6,11 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from relwatch.domain.errors import (
+    AuthenticationError,
     ConflictError,
     NotFoundError,
     NotSubscribedError,
+    PermissionDeniedError,
     ValidationError,
 )
 from relwatch.errors import RelwatchError
@@ -17,9 +19,10 @@ logger = logging.getLogger(__name__)
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 
-# Виняток -> (код стану, стабільний ідентифікатор type, заголовок).
-# Порядок важливий: перевіряються зверху вниз, підкласи раніше за батьківські.
+# Підкласи раніше за батьківські: перевіряються зверху вниз.
 ERROR_MAP: list[tuple[type[RelwatchError], int, str, str]] = [
+    (AuthenticationError, 401, "unauthorized", "Authentication required"),
+    (PermissionDeniedError, 403, "forbidden", "Not enough permissions"),
     (ValidationError, 422, "validation-error", "Invalid data"),
     (NotFoundError, 404, "not-found", "Resource not found"),
     (NotSubscribedError, 409, "not-subscribed", "Not subscribed to the repository"),
@@ -48,7 +51,10 @@ def problem(
 async def _relwatch_error(request: Request, exc: Exception) -> JSONResponse:
     for error_type, status, slug, title in ERROR_MAP:
         if isinstance(exc, error_type):
-            return problem(status, slug, title, str(exc), instance=request.url.path)
+            response = problem(status, slug, title, str(exc), instance=request.url.path)
+            if status == 401:
+                response.headers["WWW-Authenticate"] = "Bearer"
+            return response
     return await _unhandled_error(request, exc)
 
 
@@ -79,7 +85,6 @@ async def _http_error(request: Request, exc: Exception) -> JSONResponse:
 
 
 async def _unhandled_error(request: Request, exc: Exception) -> JSONResponse:
-    # Подробиці лише в журнал; клієнт бачить загальне повідомлення без стека.
     logger.exception("unhandled error", extra={"path": request.url.path})
     return problem(500, "internal-error", "Internal server error", instance=request.url.path)
 
