@@ -39,7 +39,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:17-alpine
         env:
           POSTGRES_USER: relwatch
           POSTGRES_PASSWORD: relwatch
@@ -97,6 +97,19 @@ jobs:
           curl --fail --silent --show-error http://localhost:8000/healthz
           docker compose run --rm api relwatch seed
           curl --fail --silent --show-error http://localhost:8000/openapi.json > /dev/null
+      - name: Backup and restore drill
+        run: |
+          docker compose exec -T db pg_dump -U relwatch --format=custom relwatch > backup.dump
+          docker compose exec -T db createdb -U relwatch relwatch_restore
+          docker compose exec -T db pg_restore -U relwatch --no-owner --exit-on-error \
+            --single-transaction -d relwatch_restore < backup.dump
+          count() {
+            docker compose exec -T db psql -U relwatch -d "$1" -tAc "SELECT count(*) FROM releases"
+          }
+          src=$(count relwatch)
+          dst=$(count relwatch_restore)
+          echo "releases: source=$src restored=$dst"
+          test "$src" = "$dst" && test "$src" -gt 0
       - name: Logs
         if: always()
         run: docker compose logs
