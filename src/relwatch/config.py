@@ -1,7 +1,12 @@
 from functools import lru_cache
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Хостинги (Neon, Render) видають адресу бази без назви драйвера.
+# SQLAlchemy тоді спробувала б psycopg2, якого в проєкті немає, тому підставляємо psycopg 3.
+_DRIVERLESS_PREFIXES = ("postgres://", "postgresql://")
+_PSYCOPG_PREFIX = "postgresql+psycopg://"
 
 
 class Settings(BaseSettings):
@@ -12,6 +17,14 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = Field(
         default=SecretStr("dev-only-secret-change-me-in-production"), min_length=32
     )
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_psycopg_driver(cls, value: str) -> str:
+        for prefix in _DRIVERLESS_PREFIXES:
+            if value.startswith(prefix):
+                return _PSYCOPG_PREFIX + value.removeprefix(prefix)
+        return value
 
 
 @lru_cache

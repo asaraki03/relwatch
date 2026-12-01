@@ -13,7 +13,7 @@ from relwatch.services.passwords import hash_password
 from relwatch.sources.github import GitHubClient, make_http_client
 from relwatch.storage.db import make_engine, make_session_factory
 from relwatch.storage.repositories import ReleaseRepository, RepoRepository
-from relwatch.storage.seed import SEED_OWNER, seed_demo_data
+from relwatch.storage.seed import DEMO_PASSWORD, SEED_OWNER, seed_demo_data
 
 app = typer.Typer(help="relwatch: трекер релізів open-source бібліотек.", no_args_is_help=True)
 
@@ -33,10 +33,21 @@ def main(
 
 
 @app.command()
-def seed() -> None:
+def seed(
+    password: Annotated[
+        str,
+        typer.Option(
+            envvar="SEED_PASSWORD",
+            help="Пароль демо-користувачів. На публічному сервері обов'язково свій.",
+        ),
+    ] = DEMO_PASSWORD,
+) -> None:
     """Наповнити базу демонстраційними даними (повторний запуск не дублює)."""
+    if len(password) < 8:
+        typer.echo("Пароль має містити щонайменше 8 символів.", err=True)
+        raise typer.Exit(1)
     with _session_factory()() as session:
-        report = seed_demo_data(session, hash_password)
+        report = seed_demo_data(session, hash_password, password=password)
         session.commit()
     typer.echo(
         f"Додано: користувачів {report.users}, репозиторіїв {report.repos}, "
