@@ -52,7 +52,6 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     env:
-      # У CI база слухає стандартний порт 5432 (локально в Docker це 5433).
       DATABASE_URL: postgresql+psycopg://relwatch:relwatch@localhost:5432/relwatch
       TEST_DATABASE_URL: postgresql+psycopg://relwatch:relwatch@localhost:5432/relwatch_test
       PGPASSWORD: relwatch
@@ -84,3 +83,23 @@ jobs:
           name: coverage-xml
           path: coverage.xml
           if-no-files-found: ignore
+
+  docker:
+    name: Docker stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start (waits for healthchecks)
+        run: docker compose up -d --build --wait
+      - name: Smoke test
+        run: |
+          curl --fail --silent --show-error http://localhost:8000/healthz
+          docker compose run --rm api relwatch seed
+          curl --fail --silent --show-error http://localhost:8000/openapi.json > /dev/null
+      - name: Logs
+        if: always()
+        run: docker compose logs
+      - name: Stop
+        if: always()
+        run: docker compose down -v
