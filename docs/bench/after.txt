@@ -1,0 +1,106 @@
+                                                     QUERY PLAN                                                     
+--------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.012..0.084 rows=20 loops=1)
+   Buffers: shared hit=23
+   ->  Index Scan Backward using ix_releases_published_at_id on releases (actual time=0.012..0.082 rows=20 loops=1)
+         Buffers: shared hit=23
+ Planning:
+   Buffers: shared hit=18
+ Planning Time: 0.101 ms
+ Execution Time: 0.117 ms
+(8 rows)
+
+                                                                                   QUERY PLAN                                                                                    
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=22.111..22.116 rows=20 loops=1)
+   Buffers: shared hit=151174
+   ->  Index Scan Backward using ix_releases_published_at_id on releases (actual time=22.110..22.113 rows=20 loops=1)
+         Filter: ((published_at < '2026-09-01 06:33:00+00'::timestamp with time zone) OR ((published_at = '2026-09-01 06:33:00+00'::timestamp with time zone) AND (id < 46424)))
+         Rows Removed by Filter: 150001
+         Buffers: shared hit=151174
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.070 ms
+ Execution Time: 22.147 ms
+(10 rows)
+
+                                                     QUERY PLAN                                                     
+--------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.030..0.035 rows=20 loops=1)
+   Buffers: shared hit=22 read=1
+   ->  Index Scan Backward using ix_releases_published_at_id on releases (actual time=0.030..0.034 rows=20 loops=1)
+         Index Cond: (ROW(published_at, id) < ROW('2026-09-01 06:33:00+00'::timestamp with time zone, 46424))
+         Buffers: shared hit=22 read=1
+ Planning Time: 0.070 ms
+ Execution Time: 0.104 ms
+(7 rows)
+
+                                                       QUERY PLAN                                                        
+-------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=24.801..24.805 rows=20 loops=1)
+   Buffers: shared hit=151173
+   ->  Index Scan Backward using ix_releases_published_at_id on releases (actual time=0.036..21.613 rows=150020 loops=1)
+         Buffers: shared hit=151173
+ Planning Time: 0.027 ms
+ Execution Time: 24.854 ms
+(6 rows)
+
+                                                         QUERY PLAN                                                         
+----------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.151..0.156 rows=20 loops=1)
+   Buffers: shared hit=4 read=3
+   InitPlan 2
+     ->  Result (actual time=0.068..0.069 rows=1 loops=1)
+           Buffers: shared hit=2
+           InitPlan 1
+             ->  Limit (actual time=0.067..0.067 rows=1 loops=1)
+                   Buffers: shared hit=2
+                   ->  Index Only Scan using pk_repos on repos (actual time=0.067..0.067 rows=1 loops=1)
+                         Heap Fetches: 1
+                         Buffers: shared hit=2
+   ->  Index Scan Backward using ix_releases_repo_id_published_at_id on releases (actual time=0.151..0.153 rows=20 loops=1)
+         Index Cond: (repo_id = (InitPlan 2).col1)
+         Buffers: shared hit=4 read=3
+ Planning:
+   Buffers: shared hit=61
+ Planning Time: 0.521 ms
+ Execution Time: 0.212 ms
+(18 rows)
+
+                                                            QUERY PLAN                                                            
+----------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.044..0.083 rows=20 loops=1)
+   Buffers: shared hit=68
+   InitPlan 1
+     ->  Seq Scan on users (actual time=0.006..0.006 rows=1 loops=1)
+           Filter: ((email)::text = 'user1@relwatch.local'::text)
+           Rows Removed by Filter: 4
+           Buffers: shared hit=1
+   ->  Nested Loop Anti Join (actual time=0.043..0.082 rows=20 loops=1)
+         Join Filter: (v.release_id = r.id)
+         Rows Removed by Join Filter: 100
+         Buffers: shared hit=68
+         ->  Nested Loop (actual time=0.034..0.064 rows=20 loops=1)
+               Join Filter: (r.repo_id = s.repo_id)
+               Rows Removed by Join Filter: 195
+               Buffers: shared hit=67
+               ->  Index Scan Backward using ix_releases_published_at_id on releases r (actual time=0.011..0.028 rows=62 loops=1)
+                     Buffers: shared hit=65
+               ->  Materialize (actual time=0.000..0.000 rows=3 loops=62)
+                     Buffers: shared hit=2
+                     ->  Seq Scan on subscriptions s (actual time=0.015..0.015 rows=4 loops=1)
+                           Filter: (user_id = (InitPlan 1).col1)
+                           Rows Removed by Filter: 12
+                           Buffers: shared hit=2
+         ->  Materialize (actual time=0.000..0.001 rows=5 loops=20)
+               Buffers: shared hit=1
+               ->  Seq Scan on release_views v (actual time=0.005..0.006 rows=5 loops=1)
+                     Filter: (user_id = (InitPlan 1).col1)
+                     Rows Removed by Filter: 15
+                     Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=114
+ Planning Time: 0.894 ms
+ Execution Time: 0.123 ms
+(33 rows)
+

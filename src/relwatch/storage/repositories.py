@@ -1,7 +1,7 @@
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 
-from sqlalchemy import Select, and_, delete, exists, func, or_, select
+from sqlalchemy import Select, and_, delete, exists, func, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -233,14 +233,11 @@ class ReleaseRepository:
         self, stmt: Select[ReleaseRow], *, limit: int, after: ReleaseCursor | None
     ) -> list[Release]:
         if after is not None:
+            # Порівняння рядків (published_at, id) < (x, y): PostgreSQL виконує його
+            # як Index Cond по індексу ix_releases_published_at_id, а не як фільтр.
             stmt = stmt.where(
-                or_(
-                    ReleaseRow.published_at < after.published_at,
-                    and_(
-                        ReleaseRow.published_at == after.published_at,
-                        ReleaseRow.id < after.id,
-                    ),
-                )
+                tuple_(ReleaseRow.published_at, ReleaseRow.id)
+                < tuple_(after.published_at, after.id)
             )
         stmt = stmt.order_by(ReleaseRow.published_at.desc(), ReleaseRow.id.desc()).limit(limit)
         return [_release(r) for r in self._session.scalars(stmt)]

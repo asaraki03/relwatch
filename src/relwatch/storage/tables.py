@@ -55,6 +55,10 @@ class ReleaseRow(Base):
     __table_args__ = (
         # Повторний збір не створює дублів: реліз ідентифікується парою (repo, github_id).
         UniqueConstraint("repo_id", "github_id", name="uq_releases_repo_github_id"),
+        # Стрічка релізів: ORDER BY published_at DESC, id DESC + курсор (див. docs/performance.md).
+        Index("ix_releases_published_at_id", "published_at", "id"),
+        # Стрічка одного репозиторію: WHERE repo_id = ? з тим самим сортуванням.
+        Index("ix_releases_repo_id_published_at_id", "repo_id", "published_at", "id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

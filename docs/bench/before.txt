@@ -1,0 +1,149 @@
+                                           QUERY PLAN                                           
+------------------------------------------------------------------------------------------------
+ Limit (actual time=14.114..15.747 rows=20 loops=1)
+   Buffers: shared hit=2321
+   ->  Gather Merge (actual time=14.112..15.744 rows=20 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         Buffers: shared hit=2321
+         ->  Sort (actual time=8.359..8.360 rows=20 loops=2)
+               Sort Key: published_at DESC, id DESC
+               Sort Method: top-N heapsort  Memory: 28kB
+               Buffers: shared hit=2321
+               Worker 0:  Sort Method: top-N heapsort  Memory: 27kB
+               ->  Parallel Seq Scan on releases (actual time=0.005..3.449 rows=100146 loops=2)
+                     Buffers: shared hit=2277
+ Planning:
+   Buffers: shared hit=29
+ Planning Time: 0.206 ms
+ Execution Time: 15.811 ms
+(17 rows)
+
+                                                                                         QUERY PLAN                                                                                          
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=7.981..10.124 rows=20 loops=1)
+   Buffers: shared hit=2321
+   ->  Gather Merge (actual time=7.980..10.121 rows=20 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         Buffers: shared hit=2321
+         ->  Sort (actual time=6.223..6.224 rows=18 loops=2)
+               Sort Key: published_at DESC, id DESC
+               Sort Method: top-N heapsort  Memory: 29kB
+               Buffers: shared hit=2321
+               Worker 0:  Sort Method: top-N heapsort  Memory: 27kB
+               ->  Parallel Seq Scan on releases (actual time=0.075..5.005 rows=25146 loops=2)
+                     Filter: ((published_at < '2026-09-01 06:33:00+00'::timestamp with time zone) OR ((published_at = '2026-09-01 06:33:00+00'::timestamp with time zone) AND (id < 46424)))
+                     Rows Removed by Filter: 75000
+                     Buffers: shared hit=2277
+ Planning Time: 0.081 ms
+ Execution Time: 10.161 ms
+(17 rows)
+
+                                                      QUERY PLAN                                                      
+----------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=7.172..8.839 rows=20 loops=1)
+   Buffers: shared hit=2292
+   ->  Gather Merge (actual time=7.171..8.836 rows=20 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         Buffers: shared hit=2292
+         ->  Sort (actual time=5.366..5.367 rows=18 loops=2)
+               Sort Key: published_at DESC, id DESC
+               Sort Method: top-N heapsort  Memory: 29kB
+               Buffers: shared hit=2292
+               Worker 0:  Sort Method: top-N heapsort  Memory: 27kB
+               ->  Parallel Seq Scan on releases (actual time=0.006..4.298 rows=25146 loops=2)
+                     Filter: (ROW(published_at, id) < ROW('2026-09-01 06:33:00+00'::timestamp with time zone, 46424))
+                     Rows Removed by Filter: 75000
+                     Buffers: shared hit=2277
+ Planning Time: 0.086 ms
+ Execution Time: 8.926 ms
+(17 rows)
+
+                                   QUERY PLAN                                    
+---------------------------------------------------------------------------------
+ Limit (actual time=61.196..61.201 rows=20 loops=1)
+   Buffers: shared hit=2277, temp read=1443 written=1702
+   ->  Sort (actual time=47.677..58.252 rows=150020 loops=1)
+         Sort Key: published_at DESC, id DESC
+         Sort Method: external merge  Disk: 13560kB
+         Buffers: shared hit=2277, temp read=1443 written=1702
+         ->  Seq Scan on releases (actual time=0.003..6.341 rows=200292 loops=1)
+               Buffers: shared hit=2277
+ Planning Time: 0.042 ms
+ Execution Time: 62.737 ms
+(10 rows)
+
+                                                   QUERY PLAN                                                    
+-----------------------------------------------------------------------------------------------------------------
+ Limit (actual time=2.617..2.620 rows=20 loops=1)
+   Buffers: shared hit=258 read=1
+   InitPlan 2
+     ->  Result (actual time=0.406..0.407 rows=1 loops=1)
+           Buffers: shared hit=1 read=1
+           InitPlan 1
+             ->  Limit (actual time=0.404..0.405 rows=1 loops=1)
+                   Buffers: shared hit=1 read=1
+                   ->  Index Only Scan using pk_repos on repos (actual time=0.404..0.404 rows=1 loops=1)
+                         Heap Fetches: 1
+                         Buffers: shared hit=1 read=1
+   ->  Sort (actual time=2.616..2.618 rows=20 loops=1)
+         Sort Key: releases.published_at DESC, releases.id DESC
+         Sort Method: top-N heapsort  Memory: 29kB
+         Buffers: shared hit=258 read=1
+         ->  Bitmap Heap Scan on releases (actual time=0.992..1.864 rows=16691 loops=1)
+               Recheck Cond: (repo_id = (InitPlan 2).col1)
+               Heap Blocks: exact=191
+               Buffers: shared hit=258 read=1
+               ->  Bitmap Index Scan on uq_releases_repo_github_id (actual time=0.977..0.977 rows=16691 loops=1)
+                     Index Cond: (repo_id = (InitPlan 2).col1)
+                     Buffers: shared hit=67 read=1
+ Planning:
+   Buffers: shared hit=60 read=1
+ Planning Time: 0.873 ms
+ Execution Time: 2.684 ms
+(26 rows)
+
+                                                         QUERY PLAN                                                          
+-----------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=43.506..43.511 rows=20 loops=1)
+   Buffers: shared hit=1035
+   InitPlan 1
+     ->  Seq Scan on users (actual time=0.024..0.024 rows=1 loops=1)
+           Filter: ((email)::text = 'user1@relwatch.local'::text)
+           Rows Removed by Filter: 4
+           Buffers: shared hit=1
+   ->  Sort (actual time=43.505..43.508 rows=20 loops=1)
+         Sort Key: r.published_at DESC, r.id DESC
+         Sort Method: top-N heapsort  Memory: 30kB
+         Buffers: shared hit=1035
+         ->  Nested Loop Anti Join (actual time=0.994..36.989 rows=66759 loops=1)
+               Join Filter: (v.release_id = r.id)
+               Rows Removed by Join Filter: 333805
+               Buffers: shared hit=1035
+               ->  Nested Loop (actual time=0.976..11.013 rows=66764 loops=1)
+                     Buffers: shared hit=1034
+                     ->  Seq Scan on subscriptions s (actual time=0.034..0.040 rows=4 loops=1)
+                           Filter: (user_id = (InitPlan 1).col1)
+                           Rows Removed by Filter: 12
+                           Buffers: shared hit=2
+                     ->  Bitmap Heap Scan on releases r (actual time=0.688..1.536 rows=16691 loops=4)
+                           Recheck Cond: (repo_id = s.repo_id)
+                           Heap Blocks: exact=768
+                           Buffers: shared hit=1032
+                           ->  Bitmap Index Scan on uq_releases_repo_github_id (actual time=0.673..0.673 rows=16691 loops=4)
+                                 Index Cond: (repo_id = s.repo_id)
+                                 Buffers: shared hit=264
+               ->  Materialize (actual time=0.000..0.000 rows=5 loops=66764)
+                     Buffers: shared hit=1
+                     ->  Seq Scan on release_views v (actual time=0.009..0.010 rows=5 loops=1)
+                           Filter: (user_id = (InitPlan 1).col1)
+                           Rows Removed by Filter: 15
+                           Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=112 read=2
+ Planning Time: 1.793 ms
+ Execution Time: 43.588 ms
+(38 rows)
+
